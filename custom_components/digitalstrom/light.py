@@ -13,6 +13,7 @@ from homeassistant.components.light import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api.channel import DigitalstromOutputChannel
@@ -64,6 +65,8 @@ async def async_setup_entry(
 
 
 class DigitalstromLight(LightEntity, DigitalstromEntity):
+    _zone_on: bool | None = None
+
     def __init__(
         self,
         brightness_channel: DigitalstromOutputChannel,
@@ -106,8 +109,53 @@ class DigitalstromLight(LightEntity, DigitalstromEntity):
         self._attr_supported_color_modes = set(color_modes)
         self._attr_color_mode = color_modes[0]
 
+    @property
+    def available(self) -> bool:
+        return self.device.available or self._zone_on is not None
+
+    @property
+    def assumed_state(self) -> bool:
+        return not self.device.available and self._zone_on is not None
+
+    async def _read_zone(self) -> None:
+        """Use the dSS scene state only for an opted-in, sole light output."""
+        self._zone_on = None
+        zone_id = self.device.zone_id
+        if (
+            self.dimmable is not False
+            or not self.registry_entry
+            or "digitalstrom_zone_fallback" not in self.registry_entry.labels
+            or not zone_id
+            or zone_id not in self.device.apartment.zones
+        ):
+            return
+        devices = await self.client.request("apartment/getDevices")
+        outputs = [
+            item for item in devices
+            if item.get("zoneID") == zone_id and 1 in item.get("groups", [])
+            and item.get("outputMode") != 0
+        ]
+        if len(outputs) != 1:
+            return
+        item = outputs[0]
+        if (item.get("dSUID") == self.device.dsuid and item.get("isPresent") is False
+                and isinstance(item.get("on"), bool)):
+            self._zone_on = item["on"]
+
+    async def _turn_via_zone(self, on: bool) -> None:
+        # Recheck before sending a group command even if the last poll was safe.
+        await self._read_zone()
+        if self._zone_on is None or self.device.available:
+            raise HomeAssistantError("No safe digitalSTROM light zone fallback")
+        zone = self.device.apartment.zones[self.device.zone_id]
+        await zone.call_scene(5 if on else 0, group_id=1)
+        self._zone_on = on
+
     async def async_turn_on(self, **kwargs: Any) -> None:
         """Turn the entity on."""
+        if not self.device.available:
+            await self._turn_via_zone(True)
+            return
 
         self.device.output_channels_clear_prepared_values()
         binary_light = True
@@ -139,14 +187,23 @@ class DigitalstromLight(LightEntity, DigitalstromEntity):
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """Turn the entity off."""
+        if not self.device.available:
+            await self._turn_via_zone(False)
+            return
         await self.brightness_channel.set_value(0)
 
     async def async_update(self, **kwargs: Any) -> None:
+        if not self.device.available:
+            await self._read_zone()
+            return
+        self._zone_on = None
         await self.brightness_channel.get_value()
 
     @property
     def is_on(self) -> bool:
         """Return true if the light is on."""
+        if not self.device.available:
+            return self._zone_on
         if self.brightness_channel.last_value is None:
             return None
         return self.brightness_channel.last_value > 0

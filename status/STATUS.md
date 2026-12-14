@@ -1,14 +1,14 @@
 # Status
-Updated: 2026-10-24
+Updated: 2026-12-14
 
 ## In flight
-- No pending deployment. v0.0.13.4 is installed and loaded; observe normal household use and the existing native availability issues. [Optimization and verification](2026-10-23-polling.md).
+- Local v0.0.13.5 light and manifest installed. Core restart requested, live verification pending. [Optimization and verification](2026-10-23-polling.md).
 
 ## Decisions
 - Batch server-cache output/meter reads for five seconds; invalidate outputs after commands, bound shared reads and failures, preserve all entity/control identities. No physical bus reduction claimed.
 - Retain the maintained fork after reviewing separate Woon IoT v4.2.5: zone identities, missing light colour/blind tilt controls and Pro gating make this a migration, not an update. [Comparison](2026-10-23-wooniot-comparison.md).
 - Release v0.0.13.1 is based on stable upstream v0.0.13, with availability recovery, parent callback, scene identity and consumption-only metering fixes.
-- HACS installs v0.0.13.4; all 28 files match source, 397 registry links preserved, 181 enabled entities retained. Thirty-four regressions and native config check pass. Existing 39 unavailable entities are unchanged; four firmware statuses await normal polling.
+- Original HACS install v0.0.13.4; all 28 files match source, 397 registry links preserved, 181 enabled entities retained. Thirty-four regressions and native config check pass. Existing 39 unavailable entities are unchanged; four firmware statuses await normal polling.
 - Preserve the digitalstrom integration domain and entity identifiers to retain existing HA configuration.
 - Keep household configuration, identifiers and credentials outside this repository.
 
@@ -18,11 +18,13 @@ Updated: 2026-10-24
 3. Review later upstream changes before rebasing the maintained branch.
 
 ## Gotchas
+- The local installation has a separate event listener watchdog timestamp patch in api/client.py. Preserve it during updates. Marketplace tracks the last published release.
 - Native absent devices still switch via zone scenes; HA skips service calls to their unavailable entities. Zone scene values differ per room (Bad preset 1 turns the Spot off).
 - Software availability recovery does not repair devices genuinely absent from the digitalSTROM bus.
 - Release v0.0.13.4 is pinned to source d69f3e9; subsequent status-only commits do not change it. Follow-up at 20:00 CEST confirmed active polling and 26 minutes without DigitalSTROM warnings/errors; 39 existing unavailable entities match native absence.
 
 ## Log
+- 2026-12-14: Opt-in zone fallback for absent single-output on/off lights. All 40 regression tests, HA container mock commands and config check passed. Local installation preserves the watchdog patch.
 - 2026-10-24: D7 circuit rescan left 4/19 devices present although all answer output reads; breaker power-cycle or installer still required. HA room automations for Bad, Kleiderzimmer and Dusche now fall back to zone scenes while a lamp is unavailable. No integration change.
 - 2026-10-24: Meter D7 marked 13 devices absent again 10-23 09:41–10:39; Bad Spiegelschrank stayed on overnight because its HA entity was unavailable. Devices answer output reads again but stay absent; zone off scene reaches them. HA automation now uses the zone off scene; no integration change.
 - 2026-10-23: Follow-up log/state check: loaded v0.0.13.4, active output/meter polling, 26 minutes without warnings/errors, no new unavailable entities and zero native availability mismatches; no code changes or restart.
@@ -37,5 +39,3 @@ Updated: 2026-10-24
 - 2026-10-09: Authorized native server reboot completed; all circuits ready and native inventory returned to 55/57 present. Existing absence persists. Missing targetValue caches after reboot can yield unknown HA light state despite a valid direct output read; no source change in this task.
 - 2026-10-09: Read-only recurrence check: 134 entity availability states match native presence; all 28 package files match v0.0.13.1. Two native device entries absent, all four circuits present. No software change justified.
 - 2026-10-07: Published v0.0.13.1, migrated HACS and verified restart, installed package, live counters and availability; no recurring production-archive warnings in the observed post-load window. Fifteen focused regressions pass.
-- 2026-10-07: Ported three existing fixes onto stable v0.0.13 and avoided inactive production archive queries for consumption-only meters. Nine availability and six metering regressions pass.
-- 2026-10-07: Created maintained fork for verified availability and scene compatibility fixes.

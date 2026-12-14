@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.13.5 — 2026-12-14
+
+- Add the entity label `digitalstrom_zone_fallback` to opt a non-dimmable light into room control during a native absence. Use only where light group 1 scenes 5 and 0 switch the lamp on and off. The integration checks that it is the only light output before each room command.
+- While absent, the existing light shows the estimated dSS scene state. Direct output control and reporting resume when the device returns. Other entities retain their native availability.
+
 ## 0.0.13.4 — 2026-10-23
 
 - Share one dSS cached-output snapshot across individual lights, blinds and switches for up to five seconds, replacing repeated per-channel HTTP reads. Position, tilt, colour controls and entity identifiers are preserved.
