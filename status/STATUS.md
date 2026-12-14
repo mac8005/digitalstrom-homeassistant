@@ -2,7 +2,7 @@
 Updated: 2026-12-14
 
 ## In flight
-- Local v0.0.13.5 light and manifest installed. Core restart requested, live verification pending. [Optimization and verification](2026-10-23-polling.md).
+- Local v0.0.13.5 light and manifest deployed from 0643c89. Core running. All 397 entity identities unchanged. The opted-in device recovered before startup, so confirm behavior on its next natural absence. [Optimization and verification](2026-10-23-polling.md).
 
 ## Decisions
 - Batch server-cache output/meter reads for five seconds; invalidate outputs after commands, bound shared reads and failures, preserve all entity/control identities. No physical bus reduction claimed.
@@ -19,11 +19,12 @@ Updated: 2026-12-14
 
 ## Gotchas
 - The local installation has a separate event listener watchdog timestamp patch in api/client.py. Preserve it during updates. Marketplace tracks the last published release.
-- Native absent devices still switch via zone scenes; HA skips service calls to their unavailable entities. Zone scene values differ per room (Bad preset 1 turns the Spot off).
+- For binary lights only, label the entity digitalstrom_zone_fallback after confirming group 1 scenes 5 and 0. Exclusive output required. Room state is estimated during absence. Zone scene values differ per room (Bad preset 1 turns the Spot off).
 - Software availability recovery does not repair devices genuinely absent from the digitalSTROM bus.
-- Release v0.0.13.4 is pinned to source d69f3e9; subsequent status-only commits do not change it. Follow-up at 20:00 CEST confirmed active polling and 26 minutes without DigitalSTROM warnings/errors; 39 existing unavailable entities match native absence.
+- Release v0.0.13.4 is pinned to source d69f3e9; local v0.0.13.5 is not a marketplace release. Follow-up at 20:00 CEST confirmed active polling and 26 minutes without DigitalSTROM warnings/errors; 39 existing unavailable entities match native absence.
 
 ## Log
+- 2026-12-14: Core restart and registry comparison passed. Isolated simulated absence sent real off and on scenes. Off read timed out, restored on confirmed by direct output, Home Assistant and Apple Home.
 - 2026-12-14: Opt-in zone fallback for absent single-output on/off lights. All 40 regression tests, HA container mock commands and config check passed. Local installation preserves the watchdog patch.
 - 2026-10-24: D7 circuit rescan left 4/19 devices present although all answer output reads; breaker power-cycle or installer still required. HA room automations for Bad, Kleiderzimmer and Dusche now fall back to zone scenes while a lamp is unavailable. No integration change.
 - 2026-10-24: Meter D7 marked 13 devices absent again 10-23 09:41–10:39; Bad Spiegelschrank stayed on overnight because its HA entity was unavailable. Devices answer output reads again but stay absent; zone off scene reaches them. HA automation now uses the zone off scene; no integration change.
@@ -38,4 +39,3 @@ Updated: 2026-12-14
 - 2026-10-09: Physical switching was confirmed despite native absent status. Do not equate isPresent=false with inability to receive group commands; direct output/presence queries timed out, cause remains unproven.
 - 2026-10-09: Authorized native server reboot completed; all circuits ready and native inventory returned to 55/57 present. Existing absence persists. Missing targetValue caches after reboot can yield unknown HA light state despite a valid direct output read; no source change in this task.
 - 2026-10-09: Read-only recurrence check: 134 entity availability states match native presence; all 28 package files match v0.0.13.1. Two native device entries absent, all four circuits present. No software change justified.
-- 2026-10-07: Published v0.0.13.1, migrated HACS and verified restart, installed package, live counters and availability; no recurring production-archive warnings in the observed post-load window. Fifteen focused regressions pass.
